@@ -33,11 +33,46 @@
     min-height: 100vh;
   }
 
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 0.35rem;
+  }
+
   h1 {
     font-size: clamp(1.6rem, 4vw, 2.2rem);
     font-weight: 700;
     letter-spacing: -0.02em;
-    margin: 0 0 0.35rem;
+    margin: 0;
+  }
+
+  .lang-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .lang-toggle button {
+    padding: 0.2rem 0.45rem;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 4px;
+  }
+
+  .lang-toggle button[aria-pressed="true"] {
+    color: var(--ink);
+    font-weight: 700;
+    background: #efe8d8;
+  }
+
+  .lang-toggle button:hover {
+    background: #f3efe6;
   }
 
   .intro {
@@ -83,7 +118,8 @@
   }
 
   input[type="number"],
-  input[type="date"] {
+  input[type="date"],
+  select {
     display: block;
     width: 100%;
     margin-top: 0.35rem;
@@ -93,6 +129,22 @@
     background: #fff;
     color: var(--ink);
     font: inherit;
+  }
+
+  select:disabled {
+    opacity: 0.55;
+  }
+
+  .holiday-row {
+    display: grid;
+    grid-template-columns: 1fr minmax(10rem, 14rem);
+    gap: 0.75rem 1rem;
+    align-items: start;
+    margin: 0.55rem 0;
+  }
+
+  @media (max-width: 700px) {
+    .holiday-row { grid-template-columns: 1fr; }
   }
 
   input[type="checkbox"] {
@@ -372,19 +424,26 @@
 </style>
 </head>
 <body>
-  <h1>Cursor usage estimator</h1>
-  <p class="intro">
+  <div class="header">
+    <h1>Cursor usage estimator</h1>
+    <div class="lang-toggle" role="group" aria-label="Language">
+      <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+      <span aria-hidden="true">|</span>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <p class="intro" data-i18n="intro">
     Compare vos pourcentages actuels au rythme attendu sur la période de renouvellement,
     en ne comptant que vos jours travaillés.
   </p>
 
   <fieldset>
-    <legend>Paramètres</legend>
+    <legend data-i18n="settings">Paramètres</legend>
     <div class="grid">
       <label>
-        Prochain renouvellement
+        <span data-i18n="renewDate">Prochain renouvellement</span>
         <input id="renewDate" type="date">
-        <span class="hint">Date à laquelle le quota se réinitialise.</span>
+        <span class="hint" data-i18n="renewHint">Date à laquelle le quota se réinitialise.</span>
       </label>
       <label>
         Cursor models (%)
@@ -396,45 +455,55 @@
       </label>
     </div>
 
-    <label class="inline">
-      <input id="frHolidays" type="checkbox" checked>
-      <span>Compter les jours fériés français comme non travaillés</span>
-    </label>
+    <div class="holiday-row">
+      <label class="inline">
+        <input id="countHolidays" type="checkbox" checked>
+        <span data-i18n="countHolidays">Compter les jours fériés comme non travaillés</span>
+      </label>
+      <label>
+        <span data-i18n="holidayRegion">Calendrier férié</span>
+        <select id="holidayRegion" aria-label="Holiday region">
+          <option value="FR" data-i18n="regionFR">France</option>
+          <option value="GB" data-i18n="regionGB">Royaume-Uni (Angleterre &amp; Pays de Galles)</option>
+          <option value="US" data-i18n="regionUS">États-Unis</option>
+        </select>
+      </label>
+    </div>
     <label class="inline">
       <input id="todayDone" type="checkbox">
-      <span>Compter aujourd'hui comme jour écoulé</span>
+      <span data-i18n="todayDone">Compter aujourd'hui comme jour écoulé</span>
     </label>
   </fieldset>
 
   <fieldset>
-    <legend>Calendrier des jours travaillés</legend>
+    <legend data-i18n="calendar">Calendrier des jours travaillés</legend>
 
     <div class="cal-toolbar">
       <div class="cal-nav">
-        <button type="button" id="prevMonth" aria-label="Mois précédent">‹</button>
+        <button type="button" id="prevMonth" data-i18n-aria="prevMonth" aria-label="Mois précédent">‹</button>
         <h2 id="monthLabel"></h2>
-        <button type="button" id="nextMonth" aria-label="Mois suivant">›</button>
+        <button type="button" id="nextMonth" data-i18n-aria="nextMonth" aria-label="Mois suivant">›</button>
       </div>
-      <div class="modes" role="radiogroup" aria-label="Mode de marquage">
-        <label><input type="radio" name="paintMode" value="off" checked> Congé / OFF</label>
-        <label><input type="radio" name="paintMode" value="extra"> Jour en plus</label>
-        <label><input type="radio" name="paintMode" value="clear"> Effacer</label>
+      <div class="modes" role="radiogroup" data-i18n-aria="paintMode" aria-label="Mode de marquage">
+        <label><input type="radio" name="paintMode" value="off" checked> <span data-i18n="modeOff">Congé / OFF</span></label>
+        <label><input type="radio" name="paintMode" value="extra"> <span data-i18n="modeExtra">Jour en plus</span></label>
+        <label><input type="radio" name="paintMode" value="clear"> <span data-i18n="modeClear">Effacer</span></label>
       </div>
     </div>
 
-    <div id="calendar" class="calendar" aria-label="Calendrier"></div>
+    <div id="calendar" class="calendar" data-i18n-aria="calendarAria" aria-label="Calendrier"></div>
 
     <div class="selected-list">
       <div>
-        <strong>Jours OFF</strong>
+        <strong data-i18n="offDays">Jours OFF</strong>
         <div id="offChips" class="chips"></div>
       </div>
       <div>
-        <strong>Jours travaillés en plus</strong>
+        <strong data-i18n="extraDays">Jours travaillés en plus</strong>
         <div id="extraChips" class="chips"></div>
       </div>
     </div>
-    <p class="hint">
+    <p class="hint" data-i18n="calHint">
       Cliquez sur un jour de la période pour le marquer. Un jour « en plus » l'emporte sur un week-end, un férié ou un OFF.
     </p>
   </fieldset>
@@ -442,27 +511,163 @@
   <div id="out"></div>
 
   <div class="legend">
-    <span><i class="swatch" style="background:var(--low)"></i>Plus bas que prévu (&lt; 90&nbsp;% du rythme)</span>
-    <span><i class="swatch" style="background:var(--ok)"></i>Dans la moyenne</span>
-    <span><i class="swatch" style="background:var(--bad)"></i>Trop élevé (&gt; 110&nbsp;% du rythme)</span>
-    <span><i class="swatch marker-swatch"></i>Repère attendu aujourd'hui</span>
+    <span><i class="swatch" style="background:var(--low)"></i><span data-i18n="legendLow">Plus bas que prévu (&lt; 90&nbsp;% du rythme)</span></span>
+    <span><i class="swatch" style="background:var(--ok)"></i><span data-i18n="legendOk">Dans la moyenne</span></span>
+    <span><i class="swatch" style="background:var(--bad)"></i><span data-i18n="legendBad">Trop élevé (&gt; 110&nbsp;% du rythme)</span></span>
+    <span><i class="swatch marker-swatch"></i><span data-i18n="legendMarker">Repère attendu aujourd'hui</span></span>
   </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'cursorUsage';
 
+const I18N = {
+  fr: {
+    intro:
+      'Compare vos pourcentages actuels au rythme attendu sur la période de renouvellement, en ne comptant que vos jours travaillés.',
+    settings: 'Paramètres',
+    renewDate: 'Prochain renouvellement',
+    renewHint: 'Date à laquelle le quota se réinitialise.',
+    countHolidays: 'Compter les jours fériés comme non travaillés',
+    holidayRegion: 'Calendrier férié',
+    regionFR: 'France',
+    regionGB: 'Royaume-Uni (Angleterre & Pays de Galles)',
+    regionUS: 'États-Unis',
+    todayDone: "Compter aujourd'hui comme jour écoulé",
+    calendar: 'Calendrier des jours travaillés',
+    prevMonth: 'Mois précédent',
+    nextMonth: 'Mois suivant',
+    paintMode: 'Mode de marquage',
+    modeOff: 'Congé / OFF',
+    modeExtra: 'Jour en plus',
+    modeClear: 'Effacer',
+    calendarAria: 'Calendrier',
+    offDays: 'Jours OFF',
+    extraDays: 'Jours travaillés en plus',
+    calHint:
+      'Cliquez sur un jour de la période pour le marquer. Un jour « en plus » l\'emporte sur un week-end, un férié ou un OFF.',
+    legendLow: 'Plus bas que prévu (< 90 % du rythme)',
+    legendOk: 'Dans la moyenne',
+    legendBad: 'Trop élevé (> 110 % du rythme)',
+    legendMarker: "Repère attendu aujourd'hui",
+    none: 'Aucun',
+    remove: 'Retirer',
+    tagHoliday: 'Férié',
+    statusStart: 'Début de période',
+    statusLow: 'Plus bas que prévu',
+    statusOk: 'Dans la moyenne',
+    statusBad: 'Trop élevé',
+    expectedToday: "Attendu aujourd'hui",
+    projection: 'Projection fin de période',
+    remainingBudget: 'Budget restant',
+    perDay: '%/jour',
+    periodFrom: 'Période du',
+    periodTo: 'au',
+    periodRenew: 'renouvellement le',
+    workdays: 'jours travaillés',
+    remaining: 'restants',
+    weekdays: ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'],
+  },
+  en: {
+    intro:
+      'Compare your current percentages to the expected pace over the renewal period, counting only your workdays.',
+    settings: 'Settings',
+    renewDate: 'Next renewal',
+    renewHint: 'Date when the quota resets.',
+    countHolidays: 'Count public holidays as non-working',
+    holidayRegion: 'Holiday calendar',
+    regionFR: 'France',
+    regionGB: 'United Kingdom (England & Wales)',
+    regionUS: 'United States',
+    todayDone: 'Count today as an elapsed day',
+    calendar: 'Workday calendar',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    paintMode: 'Marking mode',
+    modeOff: 'Time off / OFF',
+    modeExtra: 'Extra day',
+    modeClear: 'Clear',
+    calendarAria: 'Calendar',
+    offDays: 'OFF days',
+    extraDays: 'Extra workdays',
+    calHint:
+      'Click a day in the period to mark it. An “extra” day overrides a weekend, holiday, or OFF day.',
+    legendLow: 'Below pace (< 90% of expected)',
+    legendOk: 'On track',
+    legendBad: 'Above pace (> 110% of expected)',
+    legendMarker: 'Expected marker for today',
+    none: 'None',
+    remove: 'Remove',
+    tagHoliday: 'Holiday',
+    statusStart: 'Start of period',
+    statusLow: 'Below pace',
+    statusOk: 'On track',
+    statusBad: 'Above pace',
+    expectedToday: 'Expected today',
+    projection: 'End-of-period projection',
+    remainingBudget: 'Remaining budget',
+    perDay: '%/day',
+    periodFrom: 'Period from',
+    periodTo: 'to',
+    periodRenew: 'renews on',
+    workdays: 'workdays',
+    remaining: 'remaining',
+    weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  },
+};
+
+const HOLIDAY_REGIONS = new Set(['FR', 'GB', 'US']);
+
 const state = {
+  lang: 'fr',
   renewDate: '',
   pctCursor: '0',
   pctOther: '0',
-  frHolidays: true,
+  countHolidays: true,
+  holidayRegion: 'FR',
   todayDone: false,
   offDays: [],
   extraDays: [],
   viewYear: null,
   viewMonth: null,
 };
+
+const t = (key) => I18N[state.lang]?.[key] ?? I18N.fr[key] ?? key;
+const locale = () => (state.lang === 'en' ? 'en-GB' : 'fr-FR');
+
+function applyI18n() {
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  });
+  $('holidayRegion')?.setAttribute('aria-label', t('holidayRegion'));
+  document.querySelectorAll('[data-lang]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', btn.dataset.lang === state.lang ? 'true' : 'false');
+  });
+}
+
+function setLang(lang) {
+  if (lang !== 'fr' && lang !== 'en') return;
+  state.lang = lang;
+  persist();
+  applyI18n();
+  render();
+}
+
+function defaultLang() {
+  return String(navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'fr';
+}
+
+function defaultHolidayRegion() {
+  const loc = String(navigator.language || '').toLowerCase();
+  if (loc.startsWith('fr')) return 'FR';
+  if (loc === 'en-us' || loc.startsWith('en-us-')) return 'US';
+  if (loc.startsWith('en')) return 'GB';
+  return 'FR';
+}
 
 const fmt = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -503,6 +708,25 @@ function easter(y) {
   return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
 
+function nthWeekday(y, month, weekday, n) {
+  const first = new Date(y, month, 1);
+  const offset = (weekday - first.getDay() + 7) % 7;
+  return new Date(y, month, 1 + offset + (n - 1) * 7);
+}
+
+function lastWeekday(y, month, weekday) {
+  const last = new Date(y, month + 1, 0);
+  const offset = (last.getDay() - weekday + 7) % 7;
+  return new Date(y, month, last.getDate() - offset);
+}
+
+function observeUs(date) {
+  const d = date.getDay();
+  if (d === 0) return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  if (d === 6) return new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+  return date;
+}
+
 function frenchHolidays(y) {
   const e = easter(y);
   const rel = (n) => fmt(new Date(y, e.getMonth(), e.getDate() + n));
@@ -519,6 +743,54 @@ function frenchHolidays(y) {
     `${y}-11-11`,
     `${y}-12-25`,
   ];
+}
+
+function gbHolidays(y) {
+  const e = easter(y);
+  const days = new Set([
+    fmt(new Date(y, e.getMonth(), e.getDate() - 2)),
+    fmt(new Date(y, e.getMonth(), e.getDate() + 1)),
+    fmt(nthWeekday(y, 4, 1, 1)),
+    fmt(lastWeekday(y, 4, 1)),
+    fmt(lastWeekday(y, 7, 1)),
+  ]);
+
+  const addObserved = (date, reserved = []) => {
+    const blocked = new Set(reserved.map((r) => fmt(r)));
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    while (d.getDay() === 0 || d.getDay() === 6 || days.has(fmt(d)) || blocked.has(fmt(d))) {
+      d.setDate(d.getDate() + 1);
+    }
+    days.add(fmt(d));
+  };
+
+  addObserved(new Date(y, 0, 1));
+  addObserved(new Date(y, 11, 25), [new Date(y, 11, 26)]);
+  addObserved(new Date(y, 11, 26));
+
+  return [...days];
+}
+
+function usHolidays(y) {
+  return [
+    fmt(observeUs(new Date(y, 0, 1))),
+    fmt(nthWeekday(y, 0, 1, 3)),
+    fmt(nthWeekday(y, 1, 1, 3)),
+    fmt(lastWeekday(y, 4, 1)),
+    fmt(observeUs(new Date(y, 5, 19))),
+    fmt(observeUs(new Date(y, 6, 4))),
+    fmt(nthWeekday(y, 8, 1, 1)),
+    fmt(nthWeekday(y, 9, 1, 2)),
+    fmt(observeUs(new Date(y, 10, 11))),
+    fmt(nthWeekday(y, 10, 4, 4)),
+    fmt(observeUs(new Date(y, 11, 25))),
+  ];
+}
+
+function holidaysForRegion(region, y) {
+  if (region === 'GB') return gbHolidays(y);
+  if (region === 'US') return usHolidays(y);
+  return frenchHolidays(y);
 }
 
 function parseLegacyDays(txt) {
@@ -550,10 +822,10 @@ function resolvePeriod(renewDateStr, today) {
   return { start, end };
 }
 
-function holidaySet(start, end, enabled) {
+function holidaySet(start, end, enabled, region) {
   if (!enabled) return new Set();
   const years = new Set([start.getFullYear(), end.getFullYear()]);
-  return new Set([...years].flatMap(frenchHolidays));
+  return new Set([...years].flatMap((y) => holidaysForRegion(region, y)));
 }
 
 function sortedUnique(arr) {
@@ -598,10 +870,12 @@ function persist() {
   localStorage.setItem(
     STORAGE_KEY,
     JSON.stringify({
+      lang: state.lang,
       renewDate: state.renewDate,
       pctCursor: state.pctCursor,
       pctOther: state.pctOther,
-      frHolidays: state.frHolidays,
+      countHolidays: state.countHolidays,
+      holidayRegion: state.holidayRegion,
       todayDone: state.todayDone,
       offDays: state.offDays,
       extraDays: state.extraDays,
@@ -609,11 +883,18 @@ function persist() {
   );
 }
 
+function syncHolidayControls() {
+  const enabled = state.countHolidays;
+  $('countHolidays').checked = enabled;
+  $('holidayRegion').value = state.holidayRegion;
+  $('holidayRegion').disabled = !enabled;
+}
+
 function syncFormFromState() {
   $('renewDate').value = state.renewDate;
   $('pctCursor').value = state.pctCursor;
   $('pctOther').value = state.pctOther;
-  $('frHolidays').checked = state.frHolidays;
+  syncHolidayControls();
   $('todayDone').checked = state.todayDone;
 }
 
@@ -621,22 +902,25 @@ function readFormIntoState() {
   state.renewDate = $('renewDate').value || defaultRenewDate();
   state.pctCursor = $('pctCursor').value;
   state.pctOther = $('pctOther').value;
-  state.frHolidays = $('frHolidays').checked;
+  state.countHolidays = $('countHolidays').checked;
+  const region = $('holidayRegion').value;
+  state.holidayRegion = HOLIDAY_REGIONS.has(region) ? region : 'FR';
   state.todayDone = $('todayDone').checked;
+  $('holidayRegion').disabled = !state.countHolidays;
 }
 
 function renderChips(containerId, days, kind, cls) {
   const el = $(containerId);
   if (!days.length) {
-    el.innerHTML = `<span class="empty">Aucun</span>`;
+    el.innerHTML = `<span class="empty">${t('none')}</span>`;
     return;
   }
   el.innerHTML = days
     .map(
       (d) => `
       <span class="chip ${cls}">
-        ${parseLocal(d).toLocaleDateString('fr-FR')}
-        <button type="button" aria-label="Retirer ${d}" data-kind="${kind}" data-day="${d}">×</button>
+        ${parseLocal(d).toLocaleDateString(locale())}
+        <button type="button" aria-label="${t('remove')} ${d}" data-kind="${kind}" data-day="${d}">×</button>
       </span>`
     )
     .join('');
@@ -649,17 +933,17 @@ function renderCalendar(start, end, holidays, today) {
   }
 
   const view = new Date(state.viewYear, state.viewMonth, 1);
-  $('monthLabel').textContent = view.toLocaleDateString('fr-FR', {
+  $('monthLabel').textContent = view.toLocaleDateString(locale(), {
     month: 'long',
     year: 'numeric',
   });
 
-  const firstDow = (view.getDay() + 6) % 7; // lundi = 0
+  const firstDow = (view.getDay() + 6) % 7; // Monday = 0
   const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
   const off = new Set(state.offDays);
   const extra = new Set(state.extraDays);
 
-  const cells = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
+  const cells = t('weekdays')
     .map((d) => `<div class="dow">${d}</div>`)
     .join('');
 
@@ -690,7 +974,7 @@ function renderCalendar(start, end, holidays, today) {
       tag = 'PLUS';
     } else if (isHoliday) {
       cls += ' holiday';
-      tag = 'Férié';
+      tag = t('tagHoliday');
     } else if (isWeekend) {
       cls += ' weekend';
     } else if (inPeriod) {
@@ -715,7 +999,7 @@ function render() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const { start, end } = resolvePeriod(state.renewDate, today);
-  const holidays = holidaySet(start, end, state.frHolidays);
+  const holidays = holidaySet(start, end, state.countHolidays, state.holidayRegion);
   const off = new Set(state.offDays);
   const extra = new Set(state.extraDays);
 
@@ -747,14 +1031,14 @@ function render() {
     const ratio = expected ? pct / expected : null;
     const [cls, label] =
       ratio === null
-        ? ['ok', 'Début de période']
+        ? ['ok', t('statusStart')]
         : ratio < 0.9
-          ? ['low', 'Plus bas que prévu']
+          ? ['low', t('statusLow')]
           : ratio <= 1.1
-            ? ['ok', 'Dans la moyenne']
-            : ['bad', 'Trop élevé'];
+            ? ['ok', t('statusOk')]
+            : ['bad', t('statusBad')];
     const projection = elapsed ? `${((pct / elapsed) * total).toFixed(0)} %` : '—';
-    const perDay = remaining ? `${((100 - pct) / remaining).toFixed(1)} %/jour` : '—';
+    const perDay = remaining ? `${((100 - pct) / remaining).toFixed(1)} ${t('perDay')}` : '—';
     return `
       <h3>${name} : ${pct} % — ${label}</h3>
       <div class="bar" aria-label="${name}">
@@ -762,22 +1046,23 @@ function render() {
         <div class="marker" style="left:${Math.min(Math.max(expected, 0), 100)}%"></div>
       </div>
       <div class="meta">
-        Attendu aujourd'hui : ${expected.toFixed(1)} % ·
-        Projection fin de période : ${projection} ·
-        Budget restant : ${perDay}
+        ${t('expectedToday')} : ${expected.toFixed(1)} % ·
+        ${t('projection')} : ${projection} ·
+        ${t('remainingBudget')} : ${perDay}
       </div>`;
   };
 
   const last = new Date(end);
   last.setDate(last.getDate() - 1);
+  const loc = locale();
 
   $('out').innerHTML = `
     <p class="period">
-      Période du <b>${start.toLocaleDateString('fr-FR')}</b>
-      au <b>${last.toLocaleDateString('fr-FR')}</b>
-      (renouvellement le <b>${end.toLocaleDateString('fr-FR')}</b>) —
-      jours travaillés : <b>${elapsed}/${total}</b>
-      (${remaining} restants)
+      ${t('periodFrom')} <b>${start.toLocaleDateString(loc)}</b>
+      ${t('periodTo')} <b>${last.toLocaleDateString(loc)}</b>
+      (${t('periodRenew')} <b>${end.toLocaleDateString(loc)}</b>) —
+      ${t('workdays')} : <b>${elapsed}/${total}</b>
+      (${remaining} ${t('remaining')})
     </p>
     ${block('Cursor models', state.pctCursor)}
     ${block('Other models', state.pctOther)}`;
@@ -787,6 +1072,8 @@ function loadState() {
   const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+
+  state.lang = raw.lang === 'en' || raw.lang === 'fr' ? raw.lang : defaultLang();
 
   if (raw.renewDate) {
     state.renewDate = raw.renewDate;
@@ -801,7 +1088,15 @@ function loadState() {
 
   state.pctCursor = raw.pctCursor ?? '0';
   state.pctOther = raw.pctOther ?? '0';
-  state.frHolidays = raw.frHolidays !== false;
+  state.countHolidays =
+    raw.countHolidays !== undefined ? !!raw.countHolidays : raw.frHolidays !== false;
+  if (HOLIDAY_REGIONS.has(raw.holidayRegion)) {
+    state.holidayRegion = raw.holidayRegion;
+  } else if (raw.lang != null || raw.frHolidays != null || raw.renewDate != null) {
+    state.holidayRegion = 'FR';
+  } else {
+    state.holidayRegion = defaultHolidayRegion();
+  }
   state.todayDone = !!raw.todayDone;
 
   if (Array.isArray(raw.offDays)) state.offDays = sortedUnique(raw.offDays);
@@ -816,13 +1111,20 @@ function loadState() {
 
 loadState();
 syncFormFromState();
+applyI18n();
 
-['renewDate', 'pctCursor', 'pctOther', 'frHolidays', 'todayDone'].forEach((id) => {
+['renewDate', 'pctCursor', 'pctOther', 'countHolidays', 'todayDone'].forEach((id) => {
   $(id).addEventListener('input', render);
 });
 
+$('holidayRegion').addEventListener('change', render);
+
 document.querySelectorAll('input[name="paintMode"]').forEach((el) => {
   el.addEventListener('change', () => {});
+});
+
+document.querySelectorAll('[data-lang]').forEach((btn) => {
+  btn.addEventListener('click', () => setLang(btn.dataset.lang));
 });
 
 $('prevMonth').addEventListener('click', () => {

@@ -463,9 +463,26 @@
       <label>
         <span data-i18n="holidayRegion">Calendrier férié</span>
         <select id="holidayRegion" aria-label="Holiday region">
-          <option value="FR" data-i18n="regionFR">France</option>
-          <option value="GB" data-i18n="regionGB">Royaume-Uni (Angleterre &amp; Pays de Galles)</option>
+          <option value="DE" data-i18n="regionDE">Allemagne (fédéral)</option>
+          <option value="AT" data-i18n="regionAT">Autriche</option>
+          <option value="AU" data-i18n="regionAU">Australie (national)</option>
+          <option value="BE" data-i18n="regionBE">Belgique</option>
+          <option value="CA" data-i18n="regionCA">Canada (fédéral)</option>
+          <option value="DK" data-i18n="regionDK">Danemark</option>
+          <option value="ES" data-i18n="regionES">Espagne (national)</option>
           <option value="US" data-i18n="regionUS">États-Unis</option>
+          <option value="FI" data-i18n="regionFI">Finlande</option>
+          <option value="FR" data-i18n="regionFR">France</option>
+          <option value="IE" data-i18n="regionIE">Irlande</option>
+          <option value="IT" data-i18n="regionIT">Italie</option>
+          <option value="NO" data-i18n="regionNO">Norvège</option>
+          <option value="NL" data-i18n="regionNL">Pays-Bas</option>
+          <option value="PL" data-i18n="regionPL">Pologne</option>
+          <option value="PT" data-i18n="regionPT">Portugal</option>
+          <option value="GB" data-i18n="regionGB">Royaume-Uni (Angleterre &amp; Pays de Galles)</option>
+          <option value="SE" data-i18n="regionSE">Suède</option>
+          <option value="CH" data-i18n="regionCH">Suisse (fédéral)</option>
+          <option value="CZ" data-i18n="regionCZ">Tchéquie</option>
         </select>
       </label>
     </div>
@@ -530,8 +547,25 @@ const I18N = {
     renewHint: 'Date à laquelle le quota se réinitialise.',
     countHolidays: 'Compter les jours fériés comme non travaillés',
     holidayRegion: 'Calendrier férié',
+    regionAT: 'Autriche',
+    regionAU: 'Australie (national)',
+    regionBE: 'Belgique',
+    regionCA: 'Canada (fédéral)',
+    regionCH: 'Suisse (fédéral)',
+    regionCZ: 'Tchéquie',
+    regionDE: 'Allemagne (fédéral)',
+    regionDK: 'Danemark',
+    regionES: 'Espagne (national)',
+    regionFI: 'Finlande',
     regionFR: 'France',
     regionGB: 'Royaume-Uni (Angleterre & Pays de Galles)',
+    regionIE: 'Irlande',
+    regionIT: 'Italie',
+    regionNL: 'Pays-Bas',
+    regionNO: 'Norvège',
+    regionPL: 'Pologne',
+    regionPT: 'Portugal',
+    regionSE: 'Suède',
     regionUS: 'États-Unis',
     todayDone: "Compter aujourd'hui comme jour écoulé",
     calendar: 'Calendrier des jours travaillés',
@@ -576,8 +610,25 @@ const I18N = {
     renewHint: 'Date when the quota resets.',
     countHolidays: 'Count public holidays as non-working',
     holidayRegion: 'Holiday calendar',
+    regionAT: 'Austria',
+    regionAU: 'Australia (national)',
+    regionBE: 'Belgium',
+    regionCA: 'Canada (federal)',
+    regionCH: 'Switzerland (federal)',
+    regionCZ: 'Czechia',
+    regionDE: 'Germany (federal)',
+    regionDK: 'Denmark',
+    regionES: 'Spain (national)',
+    regionFI: 'Finland',
     regionFR: 'France',
     regionGB: 'United Kingdom (England & Wales)',
+    regionIE: 'Ireland',
+    regionIT: 'Italy',
+    regionNL: 'Netherlands',
+    regionNO: 'Norway',
+    regionPL: 'Poland',
+    regionPT: 'Portugal',
+    regionSE: 'Sweden',
     regionUS: 'United States',
     todayDone: 'Count today as an elapsed day',
     calendar: 'Workday calendar',
@@ -616,8 +667,6 @@ const I18N = {
   },
 };
 
-const HOLIDAY_REGIONS = new Set(['FR', 'GB', 'US']);
-
 const state = {
   lang: 'fr',
   renewDate: '',
@@ -635,6 +684,20 @@ const state = {
 const t = (key) => I18N[state.lang]?.[key] ?? I18N.fr[key] ?? key;
 const locale = () => (state.lang === 'en' ? 'en-GB' : 'fr-FR');
 
+function sortHolidayRegionOptions() {
+  const sel = $('holidayRegion');
+  if (!sel) return;
+  const current = sel.value;
+  [...sel.options]
+    .sort((a, b) =>
+      a.textContent.localeCompare(b.textContent, state.lang === 'en' ? 'en' : 'fr', {
+        sensitivity: 'base',
+      })
+    )
+    .forEach((opt) => sel.appendChild(opt));
+  sel.value = current;
+}
+
 function applyI18n() {
   document.documentElement.lang = state.lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -644,6 +707,7 @@ function applyI18n() {
     el.setAttribute('aria-label', t(el.dataset.i18nAria));
   });
   $('holidayRegion')?.setAttribute('aria-label', t('holidayRegion'));
+  sortHolidayRegionOptions();
   document.querySelectorAll('[data-lang]').forEach((btn) => {
     btn.setAttribute('aria-pressed', btn.dataset.lang === state.lang ? 'true' : 'false');
   });
@@ -663,9 +727,39 @@ function defaultLang() {
 
 function defaultHolidayRegion() {
   const loc = String(navigator.language || '').toLowerCase();
-  if (loc.startsWith('fr')) return 'FR';
-  if (loc === 'en-us' || loc.startsWith('en-us-')) return 'US';
-  if (loc.startsWith('en')) return 'GB';
+  const rules = [
+    ['fr-ca', 'CA'],
+    ['en-ca', 'CA'],
+    ['en-au', 'AU'],
+    ['en-ie', 'IE'],
+    ['en-us', 'US'],
+    ['en-gb', 'GB'],
+    ['de-at', 'AT'],
+    ['de-ch', 'CH'],
+    ['fr-be', 'BE'],
+    ['fr-ch', 'CH'],
+    ['nl-be', 'BE'],
+    ['pt-pt', 'PT'],
+    ['pt-br', 'PT'],
+    ['nb', 'NO'],
+    ['nn', 'NO'],
+    ['no', 'NO'],
+    ['sv', 'SE'],
+    ['da', 'DK'],
+    ['fi', 'FI'],
+    ['cs', 'CZ'],
+    ['pl', 'PL'],
+    ['de', 'DE'],
+    ['nl', 'NL'],
+    ['es', 'ES'],
+    ['it', 'IT'],
+    ['pt', 'PT'],
+    ['fr', 'FR'],
+    ['en', 'GB'],
+  ];
+  for (const [prefix, region] of rules) {
+    if (loc === prefix || loc.startsWith(`${prefix}-`)) return region;
+  }
   return 'FR';
 }
 
@@ -727,16 +821,40 @@ function observeUs(date) {
   return date;
 }
 
-function frenchHolidays(y) {
+function observeMonday(date) {
+  const d = date.getDay();
+  if (d === 0) return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  if (d === 6) return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 2);
+  return date;
+}
+
+function easterOffset(y, n) {
   const e = easter(y);
-  const rel = (n) => fmt(new Date(y, e.getMonth(), e.getDate() + n));
+  return fmt(new Date(y, e.getMonth(), e.getDate() + n));
+}
+
+function midsummerEve(y) {
+  // Friday between 19 and 25 June
+  const d = new Date(y, 5, 19);
+  while (d.getDay() !== 5) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+function allSaintsSaturday(y) {
+  // Saturday between 31 Oct and 6 Nov
+  const d = new Date(y, 9, 31);
+  while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+function frenchHolidays(y) {
   return [
     `${y}-01-01`,
-    rel(1),
+    easterOffset(y, 1),
     `${y}-05-01`,
     `${y}-05-08`,
-    rel(39),
-    rel(50),
+    easterOffset(y, 39),
+    easterOffset(y, 50),
     `${y}-07-14`,
     `${y}-08-15`,
     `${y}-11-01`,
@@ -787,10 +905,306 @@ function usHolidays(y) {
   ];
 }
 
+function atHolidays(y) {
+  return [
+    `${y}-01-01`,
+    `${y}-01-06`,
+    easterOffset(y, 1),
+    `${y}-05-01`,
+    easterOffset(y, 39),
+    easterOffset(y, 50),
+    easterOffset(y, 60),
+    `${y}-08-15`,
+    `${y}-10-26`,
+    `${y}-11-01`,
+    `${y}-12-08`,
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function auHolidays(y) {
+  const anzac = new Date(y, 3, 25);
+  const anzacObserved =
+    anzac.getDay() === 0
+      ? new Date(y, 3, 26)
+      : anzac;
+  return [
+    fmt(observeMonday(new Date(y, 0, 1))),
+    fmt(observeMonday(new Date(y, 0, 26))),
+    easterOffset(y, -2),
+    easterOffset(y, 1),
+    fmt(anzacObserved),
+    fmt(observeMonday(new Date(y, 11, 25))),
+    fmt(observeMonday(new Date(y, 11, 26))),
+  ];
+}
+
+function beHolidays(y) {
+  return [
+    `${y}-01-01`,
+    easterOffset(y, 1),
+    `${y}-05-01`,
+    easterOffset(y, 39),
+    easterOffset(y, 50),
+    `${y}-07-21`,
+    `${y}-08-15`,
+    `${y}-11-01`,
+    `${y}-11-11`,
+    `${y}-12-25`,
+  ];
+}
+
+function caHolidays(y) {
+  // Victoria Day: Monday on or before 24 May
+  const victoria = new Date(y, 4, 24);
+  while (victoria.getDay() !== 1) victoria.setDate(victoria.getDate() - 1);
+  return [
+    fmt(observeMonday(new Date(y, 0, 1))),
+    easterOffset(y, -2),
+    fmt(victoria),
+    fmt(observeMonday(new Date(y, 6, 1))),
+    fmt(nthWeekday(y, 8, 1, 1)),
+    fmt(nthWeekday(y, 9, 1, 2)),
+    fmt(observeMonday(new Date(y, 11, 25))),
+    fmt(observeMonday(new Date(y, 11, 26))),
+  ];
+}
+
+function chHolidays(y) {
+  return [
+    `${y}-01-01`,
+    easterOffset(y, 39),
+    `${y}-08-01`,
+    `${y}-12-25`,
+  ];
+}
+
+function czHolidays(y) {
+  return [
+    `${y}-01-01`,
+    easterOffset(y, -2),
+    easterOffset(y, 1),
+    `${y}-05-01`,
+    `${y}-05-08`,
+    `${y}-07-05`,
+    `${y}-07-06`,
+    `${y}-09-28`,
+    `${y}-10-28`,
+    `${y}-11-17`,
+    `${y}-12-24`,
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function deHolidays(y) {
+  return [
+    `${y}-01-01`,
+    easterOffset(y, -2),
+    easterOffset(y, 1),
+    `${y}-05-01`,
+    easterOffset(y, 39),
+    easterOffset(y, 50),
+    `${y}-10-03`,
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function dkHolidays(y) {
+  return [
+    `${y}-01-01`,
+    easterOffset(y, -3),
+    easterOffset(y, -2),
+    easterOffset(y, 1),
+    easterOffset(y, 39),
+    easterOffset(y, 50),
+    `${y}-06-05`,
+    `${y}-12-24`,
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function esHolidays(y) {
+  return [
+    `${y}-01-01`,
+    `${y}-01-06`,
+    easterOffset(y, -2),
+    `${y}-05-01`,
+    `${y}-08-15`,
+    `${y}-10-12`,
+    `${y}-11-01`,
+    `${y}-12-06`,
+    `${y}-12-08`,
+    `${y}-12-25`,
+  ];
+}
+
+function fiHolidays(y) {
+  const midsummer = midsummerEve(y);
+  return [
+    `${y}-01-01`,
+    `${y}-01-06`,
+    easterOffset(y, -2),
+    easterOffset(y, 1),
+    `${y}-05-01`,
+    easterOffset(y, 39),
+    fmt(midsummer),
+    fmt(new Date(y, midsummer.getMonth(), midsummer.getDate() + 1)),
+    fmt(allSaintsSaturday(y)),
+    `${y}-12-06`,
+    `${y}-12-24`,
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function ieHolidays(y) {
+  return [
+    `${y}-01-01`,
+    fmt(nthWeekday(y, 1, 1, 1)), // St Brigid's Day (from 2023)
+    fmt(observeMonday(new Date(y, 2, 17))),
+    easterOffset(y, 1),
+    fmt(nthWeekday(y, 4, 1, 1)),
+    fmt(nthWeekday(y, 5, 1, 1)),
+    fmt(nthWeekday(y, 7, 1, 1)),
+    fmt(lastWeekday(y, 9, 1)),
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function itHolidays(y) {
+  return [
+    `${y}-01-01`,
+    `${y}-01-06`,
+    easterOffset(y, 1),
+    `${y}-04-25`,
+    `${y}-05-01`,
+    `${y}-06-02`,
+    `${y}-08-15`,
+    `${y}-11-01`,
+    `${y}-12-08`,
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function nlHolidays(y) {
+  const kings = new Date(y, 3, 27);
+  if (kings.getDay() === 0) kings.setDate(26);
+  const days = [
+    `${y}-01-01`,
+    easterOffset(y, 1),
+    fmt(kings),
+    easterOffset(y, 39),
+    easterOffset(y, 50),
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+  // Liberation Day is an official national holiday every 5 years
+  if (y % 5 === 0) days.splice(3, 0, `${y}-05-05`);
+  return days;
+}
+
+function noHolidays(y) {
+  return [
+    `${y}-01-01`,
+    easterOffset(y, -3),
+    easterOffset(y, -2),
+    easterOffset(y, 1),
+    `${y}-05-01`,
+    `${y}-05-17`,
+    easterOffset(y, 39),
+    easterOffset(y, 50),
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function plHolidays(y) {
+  return [
+    `${y}-01-01`,
+    `${y}-01-06`,
+    easterOffset(y, 1),
+    `${y}-05-01`,
+    `${y}-05-03`,
+    easterOffset(y, 60),
+    `${y}-08-15`,
+    `${y}-11-01`,
+    `${y}-11-11`,
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+function ptHolidays(y) {
+  return [
+    `${y}-01-01`,
+    easterOffset(y, -2),
+    easterOffset(y, 1),
+    `${y}-04-25`,
+    `${y}-05-01`,
+    easterOffset(y, 60),
+    `${y}-06-10`,
+    `${y}-08-15`,
+    `${y}-10-05`,
+    `${y}-11-01`,
+    `${y}-12-01`,
+    `${y}-12-08`,
+    `${y}-12-25`,
+  ];
+}
+
+function seHolidays(y) {
+  const midsummer = midsummerEve(y);
+  return [
+    `${y}-01-01`,
+    `${y}-01-06`,
+    easterOffset(y, -2),
+    easterOffset(y, 1),
+    `${y}-05-01`,
+    easterOffset(y, 39),
+    easterOffset(y, 49),
+    `${y}-06-06`,
+    fmt(midsummer),
+    fmt(new Date(y, midsummer.getMonth(), midsummer.getDate() + 1)),
+    fmt(allSaintsSaturday(y)),
+    `${y}-12-24`,
+    `${y}-12-25`,
+    `${y}-12-26`,
+  ];
+}
+
+const HOLIDAY_FNS = {
+  AT: atHolidays,
+  AU: auHolidays,
+  BE: beHolidays,
+  CA: caHolidays,
+  CH: chHolidays,
+  CZ: czHolidays,
+  DE: deHolidays,
+  DK: dkHolidays,
+  ES: esHolidays,
+  FI: fiHolidays,
+  FR: frenchHolidays,
+  GB: gbHolidays,
+  IE: ieHolidays,
+  IT: itHolidays,
+  NL: nlHolidays,
+  NO: noHolidays,
+  PL: plHolidays,
+  PT: ptHolidays,
+  SE: seHolidays,
+  US: usHolidays,
+};
+
+const HOLIDAY_REGIONS = new Set(Object.keys(HOLIDAY_FNS));
+
 function holidaysForRegion(region, y) {
-  if (region === 'GB') return gbHolidays(y);
-  if (region === 'US') return usHolidays(y);
-  return frenchHolidays(y);
+  return (HOLIDAY_FNS[region] || frenchHolidays)(y);
 }
 
 function parseLegacyDays(txt) {

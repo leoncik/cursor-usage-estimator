@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cursor usage estimator</title>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --ink: #1c1b19;
+    --muted: #5c5a55;
+    --line: #d9d6cf;
+    --panel: #fffdf8;
+    --low: #2f6fed;
+    --ok: #2f7d4a;
+    --bad: #c0392b;
+    --off: #c45c26;
+    --extra: #6b4bb3;
+    --today: #1c1b19;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 2rem 1rem 3rem;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at top left, #efe8d8 0%, transparent 55%),
+      linear-gradient(180deg, #fbfaf7, var(--bg));
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.35rem;
+  }
+
+  .intro {
+    color: var(--muted);
+    margin: 0 0 1.5rem;
+    line-height: 1.45;
+  }
+
+  fieldset {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 0 0 1.25rem;
+    padding: 1rem 1.1rem 1.15rem;
+    background: var(--panel);
+  }
+
+  legend {
+    font-weight: 700;
+    padding: 0 0.35rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.75rem 1rem;
+  }
+
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  label {
+    display: block;
+    margin: 0.55rem 0;
+    font-size: 0.95rem;
+    line-height: 1.35;
+  }
+
+  label.inline {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+  }
+
+  input[type="number"],
+  input[type="date"] {
+    display: block;
+    width: 100%;
+    margin-top: 0.35rem;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  input[type="checkbox"] {
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+  }
+
+  .hint {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .cal-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.85rem;
+  }
+
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .cal-nav h2 {
+    margin: 0;
+    min-width: 11rem;
+    text-align: center;
+    font-size: 1.05rem;
+    text-transform: capitalize;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 6px;
+    padding: 0.4rem 0.7rem;
+    color: var(--ink);
+  }
+
+  button:hover { background: #f3efe6; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .modes label {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+
+  .modes input { accent-color: var(--ink); }
+
+  .modes label:has(input:checked) {
+    border-color: var(--ink);
+    background: #efe8d8;
+  }
+
+  .calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.35rem;
+  }
+
+  .dow {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    padding: 0.25rem 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .day {
+    appearance: none;
+    min-height: 3.1rem;
+    padding: 0.35rem 0.25rem;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: #f3efe6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    font-size: 0.95rem;
+    position: relative;
+  }
+
+  .day .num { font-variant-numeric: tabular-nums; }
+  .day .tag {
+    font-size: 0.65rem;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: inherit;
+    opacity: 0.9;
+  }
+
+  .day.outside {
+    opacity: 0.28;
+    pointer-events: none;
+  }
+
+  .day.out-of-period {
+    opacity: 0.35;
+    background: transparent;
+    border: 1px dashed var(--line);
+  }
+
+  .day.weekend:not(.extra):not(.off) {
+    background: #ebe7de;
+    color: var(--muted);
+  }
+
+  .day.holiday:not(.extra):not(.off) {
+    background: #e8e2d4;
+    color: var(--muted);
+  }
+
+  .day.work {
+    background: #e5efe8;
+  }
+
+  .day.off {
+    background: #f6e4d8;
+    border-color: #e3b08a;
+    color: var(--off);
+  }
+
+  .day.extra {
+    background: #ebe4f7;
+    border-color: #b9a4df;
+    color: var(--extra);
+  }
+
+  .day.today {
+    box-shadow: inset 0 0 0 2px var(--today);
+  }
+
+  .day:not(.outside):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  .selected-list {
+    margin-top: 0.9rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 640px) {
+    .selected-list { grid-template-columns: 1fr; }
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    min-height: 1.6rem;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.45rem 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #fff;
+    border: 1px solid var(--line);
+  }
+
+  .chip.off { color: var(--off); border-color: #e3b08a; }
+  .chip.extra { color: var(--extra); border-color: #b9a4df; }
+
+  .chip button {
+    border: 0;
+    background: transparent;
+    padding: 0 0.15rem;
+    font-size: 1rem;
+    line-height: 1;
+    color: inherit;
+  }
+
+  .empty { color: var(--muted); font-size: 0.85rem; }
+
+  #out h3 {
+    margin: 1.25rem 0 0.4rem;
+    font-size: 1.05rem;
+  }
+
+  .bar {
+    position: relative;
+    height: 28px;
+    background: #ebe7de;
+    border-radius: 6px;
+    margin: 0.35rem 0 0.45rem;
+    overflow: hidden;
+  }
+
+  .fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.25s ease;
+  }
+
+  .marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #111;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+  }
+
+  .low { background: var(--low); }
+  .ok { background: var(--ok); }
+  .bad { background: var(--bad); }
+
+  .period {
+    margin: 0 0 0.25rem;
+    line-height: 1.5;
+  }
+
+  .meta {
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    margin: 1.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 3px;
+    vertical-align: -0.1rem;
+    margin-right: 0.35rem;
+  }
+
+  .swatch.marker-swatch {
+    width: 0.25rem;
+    background: #111;
+    border-radius: 1px;
+  }
+</style>
+</head>
+<body>
+  <h1>Cursor usage estimator</h1>
+  <p class="intro">
+    Compare vos pourcentages actuels au rythme attendu sur la période de renouvellement,
+    en ne comptant que vos jours travaillés.
+  </p>
+
+  <fieldset>
+    <legend>Paramètres</legend>
+    <div class="grid">
+      <label>
+        Prochain renouvellement
+        <input id="renewDate" type="date">
+        <span class="hint">Date à laquelle le quota se réinitialise.</span>
+      </label>
+      <label>
+        Cursor models (%)
+        <input id="pctCursor" type="number" step="0.1" min="0" value="0">
+      </label>
+      <label>
+        Other models (%)
+        <input id="pctOther" type="number" step="0.1" min="0" value="0">
+      </label>
+    </div>
+
+    <label class="inline">
+      <input id="frHolidays" type="checkbox" checked>
+      <span>Compter les jours fériés français comme non travaillés</span>
+    </label>
+    <label class="inline">
+      <input id="todayDone" type="checkbox">
+      <span>Compter aujourd'hui comme jour écoulé</span>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Calendrier des jours travaillés</legend>
+
+    <div class="cal-toolbar">
+      <div class="cal-nav">
+        <button type="button" id="prevMonth" aria-label="Mois précédent">‹</button>
+        <h2 id="monthLabel"></h2>
+        <button type="button" id="nextMonth" aria-label="Mois suivant">›</button>
+      </div>
+      <div class="modes" role="radiogroup" aria-label="Mode de marquage">
+        <label><input type="radio" name="paintMode" value="off" checked> Congé / OFF</label>
+        <label><input type="radio" name="paintMode" value="extra"> Jour en plus</label>
+        <label><input type="radio" name="paintMode" value="clear"> Effacer</label>
+      </div>
+    </div>
+
+    <div id="calendar" class="calendar" aria-label="Calendrier"></div>
+
+    <div class="selected-list">
+      <div>
+        <strong>Jours OFF</strong>
+        <div id="offChips" class="chips"></div>
+      </div>
+      <div>
+        <strong>Jours travaillés en plus</strong>
+        <div id="extraChips" class="chips"></div>
+      </div>
+    </div>
+    <p class="hint">
+      Cliquez sur un jour de la période pour le marquer. Un jour « en plus » l'emporte sur un week-end, un férié ou un OFF.
+    </p>
+  </fieldset>
+
+  <div id="out"></div>
+
+  <div class="legend">
+    <span><i class="swatch" style="background:var(--low)"></i>Plus bas que prévu (&lt; 90&nbsp;% du rythme)</span>
+    <span><i class="swatch" style="background:var(--ok)"></i>Dans la moyenne</span>
+    <span><i class="swatch" style="background:var(--bad)"></i>Trop élevé (&gt; 110&nbsp;% du rythme)</span>
+    <span><i class="swatch marker-swatch"></i>Repère attendu aujourd'hui</span>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STORAGE_KEY = 'cursorUsage';
+
+const state = {
+  renewDate: '',
+  pctCursor: '0',
+  pctOther: '0',
+  frHolidays: true,
+  todayDone: false,
+  offDays: [],
+  extraDays: [],
+  viewYear: null,
+  viewMonth: null,
+};
+
+const fmt = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const parseLocal = (s) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+function addMonths(date, n) {
+  const r = new Date(date.getFullYear(), date.getMonth(), 1);
+  const day = date.getDate();
+  r.setMonth(r.getMonth() + n);
+  const max = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+  r.setDate(Math.min(day, max));
+  return r;
+}
+
+function defaultRenewDate(today = new Date()) {
+  const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  return fmt(next);
+}
+
+function easter(y) {
+  const a = y % 19;
+  const b = Math.floor(y / 100);
+  const c = y % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+
+function frenchHolidays(y) {
+  const e = easter(y);
+  const rel = (n) => fmt(new Date(y, e.getMonth(), e.getDate() + n));
+  return [
+    `${y}-01-01`,
+    rel(1),
+    `${y}-05-01`,
+    `${y}-05-08`,
+    rel(39),
+    rel(50),
+    `${y}-07-14`,
+    `${y}-08-15`,
+    `${y}-11-01`,
+    `${y}-11-11`,
+    `${y}-12-25`,
+  ];
+}
+
+function parseLegacyDays(txt) {
+  const set = new Set();
+  if (!txt) return set;
+  for (const line of String(txt).split(/[\n,]/).map((s) => s.trim()).filter(Boolean)) {
+    const [a, b] = line.split('..');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || (b && !/^\d{4}-\d{2}-\d{2}$/.test(b))) continue;
+    const start = parseLocal(a);
+    const end = parseLocal(b || a);
+    if (Number.isNaN(+start) || Number.isNaN(+end) || start > end) continue;
+    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) set.add(fmt(d));
+  }
+  return set;
+}
+
+function resolvePeriod(renewDateStr, today) {
+  let end = parseLocal(renewDateStr || defaultRenewDate(today));
+  if (Number.isNaN(+end)) end = parseLocal(defaultRenewDate(today));
+
+  // Avance automatiquement si la date saisie est déjà passée.
+  while (end <= today) end = addMonths(end, 1);
+
+  let start = addMonths(end, -1);
+  while (start > today) {
+    end = start;
+    start = addMonths(end, -1);
+  }
+  return { start, end };
+}
+
+function holidaySet(start, end, enabled) {
+  if (!enabled) return new Set();
+  const years = new Set([start.getFullYear(), end.getFullYear()]);
+  return new Set([...years].flatMap(frenchHolidays));
+}
+
+function sortedUnique(arr) {
+  return [...new Set(arr)].filter(Boolean).sort();
+}
+
+function paintMode() {
+  return document.querySelector('input[name="paintMode"]:checked')?.value || 'off';
+}
+
+function toggleDay(key) {
+  const mode = paintMode();
+  const off = new Set(state.offDays);
+  const extra = new Set(state.extraDays);
+
+  if (mode === 'clear') {
+    off.delete(key);
+    extra.delete(key);
+  } else if (mode === 'off') {
+    extra.delete(key);
+    if (off.has(key)) off.delete(key);
+    else off.add(key);
+  } else {
+    off.delete(key);
+    if (extra.has(key)) extra.delete(key);
+    else extra.add(key);
+  }
+
+  state.offDays = sortedUnique([...off]);
+  state.extraDays = sortedUnique([...extra]);
+  persist();
+  render();
+}
+
+function removeDay(kind, key) {
+  state[kind] = state[kind].filter((d) => d !== key);
+  persist();
+  render();
+}
+
+function persist() {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      renewDate: state.renewDate,
+      pctCursor: state.pctCursor,
+      pctOther: state.pctOther,
+      frHolidays: state.frHolidays,
+      todayDone: state.todayDone,
+      offDays: state.offDays,
+      extraDays: state.extraDays,
+    })
+  );
+}
+
+function syncFormFromState() {
+  $('renewDate').value = state.renewDate;
+  $('pctCursor').value = state.pctCursor;
+  $('pctOther').value = state.pctOther;
+  $('frHolidays').checked = state.frHolidays;
+  $('todayDone').checked = state.todayDone;
+}
+
+function readFormIntoState() {
+  state.renewDate = $('renewDate').value || defaultRenewDate();
+  state.pctCursor = $('pctCursor').value;
+  state.pctOther = $('pctOther').value;
+  state.frHolidays = $('frHolidays').checked;
+  state.todayDone = $('todayDone').checked;
+}
+
+function renderChips(containerId, days, kind, cls) {
+  const el = $(containerId);
+  if (!days.length) {
+    el.innerHTML = `<span class="empty">Aucun</span>`;
+    return;
+  }
+  el.innerHTML = days
+    .map(
+      (d) => `
+      <span class="chip ${cls}">
+        ${parseLocal(d).toLocaleDateString('fr-FR')}
+        <button type="button" aria-label="Retirer ${d}" data-kind="${kind}" data-day="${d}">×</button>
+      </span>`
+    )
+    .join('');
+}
+
+function renderCalendar(start, end, holidays, today) {
+  if (state.viewYear == null || state.viewMonth == null) {
+    state.viewYear = today.getFullYear();
+    state.viewMonth = today.getMonth();
+  }
+
+  const view = new Date(state.viewYear, state.viewMonth, 1);
+  $('monthLabel').textContent = view.toLocaleDateString('fr-FR', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const firstDow = (view.getDay() + 6) % 7; // lundi = 0
+  const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+  const off = new Set(state.offDays);
+  const extra = new Set(state.extraDays);
+
+  const cells = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
+    .map((d) => `<div class="dow">${d}</div>`)
+    .join('');
+
+  let html = cells;
+  for (let i = 0; i < firstDow; i++) {
+    html += `<button type="button" class="day outside" disabled tabindex="-1"></button>`;
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(state.viewYear, state.viewMonth, day);
+    const key = fmt(date);
+    const inPeriod = date >= start && date < end;
+    const isToday = +date === +today;
+    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+    const isHoliday = holidays.has(key);
+    const isOff = off.has(key);
+    const isExtra = extra.has(key);
+
+    let cls = 'day';
+    let tag = '';
+    if (!inPeriod) cls += ' out-of-period';
+    if (isToday) cls += ' today';
+    if (isOff) {
+      cls += ' off';
+      tag = 'OFF';
+    } else if (isExtra) {
+      cls += ' extra';
+      tag = 'PLUS';
+    } else if (isHoliday) {
+      cls += ' holiday';
+      tag = 'Férié';
+    } else if (isWeekend) {
+      cls += ' weekend';
+    } else if (inPeriod) {
+      cls += ' work';
+    }
+
+    html += `
+      <button type="button" class="${cls}" data-day="${key}" ${inPeriod ? '' : 'disabled'}
+        aria-label="${key}${tag ? ' — ' + tag : ''}">
+        <span class="num">${day}</span>
+        ${tag ? `<span class="tag">${tag}</span>` : ''}
+      </button>`;
+  }
+
+  $('calendar').innerHTML = html;
+}
+
+function render() {
+  readFormIntoState();
+  persist();
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const { start, end } = resolvePeriod(state.renewDate, today);
+  const holidays = holidaySet(start, end, state.frHolidays);
+  const off = new Set(state.offDays);
+  const extra = new Set(state.extraDays);
+
+  const isWorkday = (d) => {
+    const k = fmt(d);
+    if (extra.has(k)) return true;
+    if (off.has(k) || holidays.has(k)) return false;
+    const day = d.getDay();
+    return day >= 1 && day <= 5;
+  };
+
+  let total = 0;
+  let elapsed = 0;
+  for (const d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
+    if (!isWorkday(d)) continue;
+    total++;
+    if (d < today || (state.todayDone && +d === +today)) elapsed++;
+  }
+
+  const remaining = total - elapsed;
+  const expected = total ? (elapsed / total) * 100 : 0;
+
+  renderCalendar(start, end, holidays, today);
+  renderChips('offChips', state.offDays, 'offDays', 'off');
+  renderChips('extraChips', state.extraDays, 'extraDays', 'extra');
+
+  const block = (name, pctRaw) => {
+    const pct = +pctRaw || 0;
+    const ratio = expected ? pct / expected : null;
+    const [cls, label] =
+      ratio === null
+        ? ['ok', 'Début de période']
+        : ratio < 0.9
+          ? ['low', 'Plus bas que prévu']
+          : ratio <= 1.1
+            ? ['ok', 'Dans la moyenne']
+            : ['bad', 'Trop élevé'];
+    const projection = elapsed ? `${((pct / elapsed) * total).toFixed(0)} %` : '—';
+    const perDay = remaining ? `${((100 - pct) / remaining).toFixed(1)} %/jour` : '—';
+    return `
+      <h3>${name} : ${pct} % — ${label}</h3>
+      <div class="bar" aria-label="${name}">
+        <div class="fill ${cls}" style="width:${Math.min(Math.max(pct, 0), 100)}%"></div>
+        <div class="marker" style="left:${Math.min(Math.max(expected, 0), 100)}%"></div>
+      </div>
+      <div class="meta">
+        Attendu aujourd'hui : ${expected.toFixed(1)} % ·
+        Projection fin de période : ${projection} ·
+        Budget restant : ${perDay}
+      </div>`;
+  };
+
+  const last = new Date(end);
+  last.setDate(last.getDate() - 1);
+
+  $('out').innerHTML = `
+    <p class="period">
+      Période du <b>${start.toLocaleDateString('fr-FR')}</b>
+      au <b>${last.toLocaleDateString('fr-FR')}</b>
+      (renouvellement le <b>${end.toLocaleDateString('fr-FR')}</b>) —
+      jours travaillés : <b>${elapsed}/${total}</b>
+      (${remaining} restants)
+    </p>
+    ${block('Cursor models', state.pctCursor)}
+    ${block('Other models', state.pctOther)}`;
+}
+
+function loadState() {
+  const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  if (raw.renewDate) {
+    state.renewDate = raw.renewDate;
+  } else if (raw.renewDay) {
+    const day = Math.min(Math.max(+raw.renewDay || 1, 1), 31);
+    let end = new Date(today.getFullYear(), today.getMonth(), Math.min(day, new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()));
+    if (end <= today) end = addMonths(end, 1);
+    state.renewDate = fmt(end);
+  } else {
+    state.renewDate = defaultRenewDate(today);
+  }
+
+  state.pctCursor = raw.pctCursor ?? '0';
+  state.pctOther = raw.pctOther ?? '0';
+  state.frHolidays = raw.frHolidays !== false;
+  state.todayDone = !!raw.todayDone;
+
+  if (Array.isArray(raw.offDays)) state.offDays = sortedUnique(raw.offDays);
+  else state.offDays = sortedUnique([...parseLegacyDays(raw.offDays)]);
+
+  if (Array.isArray(raw.extraDays)) state.extraDays = sortedUnique(raw.extraDays);
+  else state.extraDays = sortedUnique([...parseLegacyDays(raw.extraDays)]);
+
+  state.viewYear = today.getFullYear();
+  state.viewMonth = today.getMonth();
+}
+
+loadState();
+syncFormFromState();
+
+['renewDate', 'pctCursor', 'pctOther', 'frHolidays', 'todayDone'].forEach((id) => {
+  $(id).addEventListener('input', render);
+});
+
+document.querySelectorAll('input[name="paintMode"]').forEach((el) => {
+  el.addEventListener('change', () => {});
+});
+
+$('prevMonth').addEventListener('click', () => {
+  const d = new Date(state.viewYear, state.viewMonth - 1, 1);
+  state.viewYear = d.getFullYear();
+  state.viewMonth = d.getMonth();
+  render();
+});
+
+$('nextMonth').addEventListener('click', () => {
+  const d = new Date(state.viewYear, state.viewMonth + 1, 1);
+  state.viewYear = d.getFullYear();
+  state.viewMonth = d.getMonth();
+  render();
+});
+
+$('calendar').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-day]');
+  if (!btn || btn.disabled) return;
+  toggleDay(btn.dataset.day);
+});
+
+document.body.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-kind][data-day]');
+  if (!btn) return;
+  removeDay(btn.dataset.kind, btn.dataset.day);
+});
+
+render();
+</script>
+</body>
+</html>

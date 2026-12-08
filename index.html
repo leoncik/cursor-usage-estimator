@@ -386,8 +386,60 @@
   .bad { background: var(--bad); }
 
   .period {
-    margin: 0 0 0.25rem;
-    line-height: 1.5;
+    margin: 0 0 1rem;
+  }
+
+  .period-header {
+    margin: 0;
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .period-header .sep {
+    color: var(--muted);
+    font-weight: 400;
+    margin: 0 0.35rem;
+  }
+
+  .period-renew {
+    margin: 0.2rem 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .period-workdays {
+    margin-top: 0.85rem;
+  }
+
+  .period-workdays-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.95rem;
+  }
+
+  .period-workdays-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .period-workdays .bar {
+    height: 10px;
+    margin: 0 0 0.35rem;
+  }
+
+  .period-workdays .fill {
+    background: var(--ink);
+  }
+
+  .period-workdays-remaining {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
 
   .meta {
@@ -595,10 +647,8 @@ const I18N = {
     projection: 'Projection fin de période',
     remainingBudget: 'Budget restant',
     perDay: '%/jour',
-    periodFrom: 'Période du',
-    periodTo: 'au',
-    periodRenew: 'renouvellement le',
-    workdays: 'jours travaillés',
+    periodRenew: 'Renouvellement le',
+    workdays: 'Jours travaillés',
     remaining: 'restants',
     weekdays: ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'],
   },
@@ -658,10 +708,8 @@ const I18N = {
     projection: 'End-of-period projection',
     remainingBudget: 'Remaining budget',
     perDay: '%/day',
-    periodFrom: 'Period from',
-    periodTo: 'to',
-    periodRenew: 'renews on',
-    workdays: 'workdays',
+    periodRenew: 'Renews on',
+    workdays: 'Workdays',
     remaining: 'remaining',
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   },
@@ -1470,14 +1518,27 @@ function render() {
   last.setDate(last.getDate() - 1);
   const loc = locale();
 
+  const workdayPct = total ? Math.min(Math.max((elapsed / total) * 100, 0), 100) : 0;
+
   $('out').innerHTML = `
-    <p class="period">
-      ${t('periodFrom')} <b>${start.toLocaleDateString(loc)}</b>
-      ${t('periodTo')} <b>${last.toLocaleDateString(loc)}</b>
-      (${t('periodRenew')} <b>${end.toLocaleDateString(loc)}</b>) —
-      ${t('workdays')} : <b>${elapsed}/${total}</b>
-      (${remaining} ${t('remaining')})
-    </p>
+    <div class="period">
+      <p class="period-header">
+        <b>${start.toLocaleDateString(loc)}</b>
+        <span class="sep" aria-hidden="true">→</span>
+        <b>${last.toLocaleDateString(loc)}</b>
+      </p>
+      <p class="period-renew">${t('periodRenew')} ${end.toLocaleDateString(loc)}</p>
+      <div class="period-workdays">
+        <div class="period-workdays-label">
+          <span>${t('workdays')}</span>
+          <span class="period-workdays-count">${elapsed} / ${total}</span>
+        </div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${elapsed}" aria-label="${t('workdays')}">
+          <div class="fill" style="width:${workdayPct}%"></div>
+        </div>
+        <p class="period-workdays-remaining">${remaining} ${t('remaining')}</p>
+      </div>
+    </div>
     ${block('Cursor models', state.pctCursor)}
     ${block('Other models', state.pctOther)}`;
 }

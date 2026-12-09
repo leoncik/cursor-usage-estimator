@@ -598,7 +598,7 @@
     </div>
     <label class="inline">
       <input id="todayDone" type="checkbox">
-      <span data-i18n="todayDone">Compter aujourd'hui comme jour écoulé</span>
+      <span data-i18n="todayDone">Journée terminée (aujourd'hui compte comme écoulé)</span>
     </label>
   </fieldset>
 
@@ -641,7 +641,7 @@
     <span><i class="swatch" style="background:var(--low)"></i><span data-i18n="legendLow">Plus bas que prévu (&lt; 90&nbsp;% du rythme)</span></span>
     <span><i class="swatch" style="background:var(--ok)"></i><span data-i18n="legendOk">Dans la moyenne</span></span>
     <span><i class="swatch" style="background:var(--bad)"></i><span data-i18n="legendBad">Trop élevé (&gt; 110&nbsp;% du rythme)</span></span>
-    <span><i class="swatch marker-swatch"></i><span data-i18n="legendMarker">Repère attendu aujourd'hui</span></span>
+    <span><i class="swatch marker-swatch"></i><span data-i18n="legendMarker">Repère attendu (début ou fin selon la case)</span></span>
   </div>
 
 <script>
@@ -677,7 +677,7 @@ const I18N = {
     regionPT: 'Portugal',
     regionSE: 'Suède',
     regionUS: 'États-Unis',
-    todayDone: "Compter aujourd'hui comme jour écoulé",
+    todayDone: "Journée terminée (aujourd'hui compte comme écoulé)",
     calendar: 'Calendrier des jours travaillés',
     prevMonth: 'Mois précédent',
     nextMonth: 'Mois suivant',
@@ -693,7 +693,7 @@ const I18N = {
     legendLow: 'Plus bas que prévu (< 90 % du rythme)',
     legendOk: 'Dans la moyenne',
     legendBad: 'Trop élevé (> 110 % du rythme)',
-    legendMarker: "Repère attendu aujourd'hui",
+    legendMarker: 'Repère attendu (début ou fin selon la case)',
     none: 'Aucun',
     remove: 'Retirer',
     tagHoliday: 'Férié',
@@ -701,7 +701,8 @@ const I18N = {
     statusLow: 'Plus bas que prévu',
     statusOk: 'Dans la moyenne',
     statusBad: 'Trop élevé',
-    expectedToday: "Attendu aujourd'hui",
+    expectedStartOfDay: 'Attendu en début de journée',
+    expectedEndOfDay: 'Attendu en fin de journée',
     projection: 'Projection en fin de période',
     remainingBudget: 'Quota restant',
     perDay: '% par jour travaillé restant',
@@ -740,7 +741,7 @@ const I18N = {
     regionPT: 'Portugal',
     regionSE: 'Sweden',
     regionUS: 'United States',
-    todayDone: 'Count today as an elapsed day',
+    todayDone: 'Day finished (count today as elapsed)',
     calendar: 'Workday calendar',
     prevMonth: 'Previous month',
     nextMonth: 'Next month',
@@ -756,7 +757,7 @@ const I18N = {
     legendLow: 'Below pace (< 90% of expected)',
     legendOk: 'On track',
     legendBad: 'Above pace (> 110% of expected)',
-    legendMarker: 'Expected marker for today',
+    legendMarker: 'Expected marker (start or end per checkbox)',
     none: 'None',
     remove: 'Remove',
     tagHoliday: 'Holiday',
@@ -764,7 +765,8 @@ const I18N = {
     statusLow: 'Below pace',
     statusOk: 'On track',
     statusBad: 'Above pace',
-    expectedToday: 'Expected today',
+    expectedStartOfDay: 'Expected at start of day',
+    expectedEndOfDay: 'Expected at end of day',
     projection: 'End-of-period projection',
     remainingBudget: 'Remaining quota',
     perDay: '% per remaining workday',
@@ -1537,15 +1539,21 @@ function render() {
   };
 
   let total = 0;
-  let elapsed = 0;
+  let elapsedStart = 0;
+  let todayIsWorkday = false;
   for (const d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
     if (!isWorkday(d)) continue;
     total++;
-    if (d < today || (state.todayDone && +d === +today)) elapsed++;
+    if (d < today) elapsedStart++;
+    else if (+d === +today) todayIsWorkday = true;
   }
 
+  const elapsedEnd = elapsedStart + (todayIsWorkday ? 1 : 0);
+  const elapsed = state.todayDone ? elapsedEnd : elapsedStart;
   const remaining = total - elapsed;
-  const expected = total ? (elapsed / total) * 100 : 0;
+  const expectedStart = total ? (elapsedStart / total) * 100 : 0;
+  const expectedEnd = total ? (elapsedEnd / total) * 100 : 0;
+  const expected = state.todayDone ? expectedEnd : expectedStart;
 
   renderCalendar(start, end, holidays, today);
   renderChips('offChips', state.offDays, 'offDays', 'off');
@@ -1574,8 +1582,12 @@ function render() {
       </div>
       <dl class="meta">
         <div class="meta-row">
-          <dt>${t('expectedToday')}</dt>
-          <dd>${expected.toFixed(1)} %</dd>
+          <dt>${t('expectedStartOfDay')}</dt>
+          <dd>${expectedStart.toFixed(1)} %</dd>
+        </div>
+        <div class="meta-row">
+          <dt>${t('expectedEndOfDay')}</dt>
+          <dd>${expectedEnd.toFixed(1)} %</dd>
         </div>
         <div class="meta-row">
           <dt>${t('projection')}</dt>

@@ -448,6 +448,16 @@
     line-height: 1.45;
   }
 
+  .early-note {
+    margin: 0.65rem 0 0;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--muted);
+    background: #f3efe6;
+    border-radius: 6px;
+  }
+
   .legend {
     display: flex;
     flex-wrap: wrap;
@@ -573,7 +583,7 @@
       </div>
     </div>
     <p class="hint" data-i18n="calHint">
-      Cliquez sur un jour de la période pour le marquer. Un jour « en plus » l'emporte sur un week-end, un férié ou un OFF.
+      Un jour OFF désigne un jour non travaillé, sans usage de Cursor : il est exclu du décompte des jours travaillés. Cliquez pour le marquer. Un jour « en plus » s’ajoute au décompte des jours travaillés, même s’il tombe un week-end, un jour férié ou un OFF.
     </p>
   </fieldset>
 
@@ -631,7 +641,7 @@ const I18N = {
     offDays: 'Jours OFF',
     extraDays: 'Jours travaillés en plus',
     calHint:
-      'Cliquez sur un jour de la période pour le marquer. Un jour « en plus » l\'emporte sur un week-end, un férié ou un OFF.',
+      'Un jour OFF désigne un jour non travaillé, sans usage de Cursor : il est exclu du décompte des jours travaillés. Cliquez pour le marquer. Un jour « en plus » s’ajoute au décompte des jours travaillés, même s’il tombe un week-end, un jour férié ou un OFF.',
     legendLow: 'Plus bas que prévu (< 90 % du rythme)',
     legendOk: 'Dans la moyenne',
     legendBad: 'Trop élevé (> 110 % du rythme)',
@@ -644,9 +654,12 @@ const I18N = {
     statusOk: 'Dans la moyenne',
     statusBad: 'Trop élevé',
     expectedToday: "Attendu aujourd'hui",
-    projection: 'Projection fin de période',
-    remainingBudget: 'Budget restant',
-    perDay: '%/jour',
+    paceVsExpected: 'Rythme par rapport à l\'attendu',
+    projection: 'Projection en fin de période',
+    remainingBudget: 'Quota restant',
+    perDay: '% par jour travaillé restant',
+    earlyPeriodNote:
+      'En début de période, avec peu de jours écoulés, l\'indication peut évoluer fortement d\'un jour travaillé à l\'autre — même sans nouvel usage.',
     periodRenew: 'Renouvellement le',
     workdays: 'Jours travaillés',
     remaining: 'restants',
@@ -692,7 +705,7 @@ const I18N = {
     offDays: 'OFF days',
     extraDays: 'Extra workdays',
     calHint:
-      'Click a day in the period to mark it. An “extra” day overrides a weekend, holiday, or OFF day.',
+      'An OFF day is a non-working day with no Cursor usage: it is excluded from the workday count. Click to mark it. An “extra” day is added to the workday count, even when it falls on a weekend, holiday, or OFF day.',
     legendLow: 'Below pace (< 90% of expected)',
     legendOk: 'On track',
     legendBad: 'Above pace (> 110% of expected)',
@@ -705,9 +718,12 @@ const I18N = {
     statusOk: 'On track',
     statusBad: 'Above pace',
     expectedToday: 'Expected today',
+    paceVsExpected: 'Pace vs expected',
     projection: 'End-of-period projection',
-    remainingBudget: 'Remaining budget',
-    perDay: '%/day',
+    remainingBudget: 'Remaining quota',
+    perDay: '% per remaining workday',
+    earlyPeriodNote:
+      'Early in the period, with few elapsed workdays, the reading can shift sharply from one workday to the next — even with no new usage.',
     periodRenew: 'Renews on',
     workdays: 'Workdays',
     remaining: 'remaining',
@@ -1501,6 +1517,10 @@ function render() {
             : ['bad', t('statusBad')];
     const projection = elapsed ? `${((pct / elapsed) * total).toFixed(0)} %` : '—';
     const perDay = remaining ? `${((100 - pct) / remaining).toFixed(1)} ${t('perDay')}` : '—';
+    const paceLine =
+      ratio === null
+        ? ''
+        : `${t('paceVsExpected')} : ${(ratio * 100).toFixed(0)} % · `;
     return `
       <h3>${name} : ${pct} % — ${label}</h3>
       <div class="bar" aria-label="${name}">
@@ -1509,7 +1529,7 @@ function render() {
       </div>
       <div class="meta">
         ${t('expectedToday')} : ${expected.toFixed(1)} % ·
-        ${t('projection')} : ${projection} ·
+        ${paceLine}${t('projection')} : ${projection} ·
         ${t('remainingBudget')} : ${perDay}
       </div>`;
   };
@@ -1538,6 +1558,11 @@ function render() {
         </div>
         <p class="period-workdays-remaining">${remaining} ${t('remaining')}</p>
       </div>
+      ${
+        elapsed > 0 && elapsed <= 2
+          ? `<p class="early-note">${t('earlyPeriodNote')}</p>`
+          : ''
+      }
     </div>
     ${block('Cursor models', state.pctCursor)}
     ${block('Other models', state.pctOther)}`;

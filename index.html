@@ -466,9 +466,34 @@
   }
 
   .meta {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.15rem 0 0;
+    padding: 0;
+    list-style: none;
     font-size: 0.9rem;
     color: var(--muted);
-    line-height: 1.45;
+  }
+
+  .meta-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  .meta-row dt {
+    margin: 0;
+    flex: 1 1 10rem;
+  }
+
+  .meta-row dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    font-weight: 600;
+    text-align: right;
   }
 
   .early-note {
@@ -677,7 +702,6 @@ const I18N = {
     statusOk: 'Dans la moyenne',
     statusBad: 'Trop élevé',
     expectedToday: "Attendu aujourd'hui",
-    paceVsExpected: 'Rythme par rapport à l\'attendu',
     projection: 'Projection en fin de période',
     remainingBudget: 'Quota restant',
     perDay: '% par jour travaillé restant',
@@ -741,7 +765,6 @@ const I18N = {
     statusOk: 'On track',
     statusBad: 'Above pace',
     expectedToday: 'Expected today',
-    paceVsExpected: 'Pace vs expected',
     projection: 'End-of-period projection',
     remainingBudget: 'Remaining quota',
     perDay: '% per remaining workday',
@@ -1540,22 +1563,29 @@ function render() {
             ? ['ok', t('statusOk')]
             : ['bad', t('statusBad')];
     const projection = elapsed ? `${((pct / elapsed) * total).toFixed(0)} %` : '—';
-    const perDay = remaining ? `${((100 - pct) / remaining).toFixed(1)} ${t('perDay')}` : '—';
-    const paceLine =
-      ratio === null
-        ? ''
-        : `${t('paceVsExpected')} : ${(ratio * 100).toFixed(0)} % · `;
+    const remainingValue = remaining
+      ? `${((100 - pct) / remaining).toFixed(1)} ${t('perDay')}`
+      : '—';
     return `
       <h3>${name} : ${pct} % — ${label}</h3>
       <div class="bar" aria-label="${name}">
         <div class="fill ${cls}" style="width:${Math.min(Math.max(pct, 0), 100)}%"></div>
         <div class="marker" style="left:${Math.min(Math.max(expected, 0), 100)}%"></div>
       </div>
-      <div class="meta">
-        ${t('expectedToday')} : ${expected.toFixed(1)} % ·
-        ${paceLine}${t('projection')} : ${projection} ·
-        ${t('remainingBudget')} : ${perDay}
-      </div>`;
+      <dl class="meta">
+        <div class="meta-row">
+          <dt>${t('expectedToday')}</dt>
+          <dd>${expected.toFixed(1)} %</dd>
+        </div>
+        <div class="meta-row">
+          <dt>${t('projection')}</dt>
+          <dd>${projection}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>${t('remainingBudget')}</dt>
+          <dd>${remainingValue}</dd>
+        </div>
+      </dl>`;
   };
 
   const last = new Date(end);

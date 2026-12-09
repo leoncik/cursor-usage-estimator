@@ -16,7 +16,7 @@
     --bad: #c0392b;
     --off: #c45c26;
     --extra: #6b4bb3;
-    --today: #1c1b19;
+    --today: #3f6f6a;
   }
 
   * { box-sizing: border-box; }
@@ -300,7 +300,30 @@
   }
 
   .day.today {
-    box-shadow: inset 0 0 0 2px var(--today);
+    z-index: 1;
+    background-image: linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--today) 12%, transparent),
+      color-mix(in srgb, var(--today) 5%, transparent) 55%,
+      transparent
+    );
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--today) 68%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--today) 16%, transparent),
+      0 2px 12px color-mix(in srgb, var(--today) 14%, transparent);
+  }
+
+  .day.today .num {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--today) 82%, transparent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .day.today:not(.off):not(.extra) .num {
+    color: var(--today);
   }
 
   .day:not(.outside):not(:disabled):hover {
@@ -1461,6 +1484,7 @@ function renderCalendar(start, end, holidays, today) {
 
     html += `
       <button type="button" class="${cls}" data-day="${key}" ${inPeriod ? '' : 'disabled'}
+        ${isToday ? 'aria-current="date"' : ''}
         aria-label="${key}${tag ? ' — ' + tag : ''}">
         <span class="num">${day}</span>
         ${tag ? `<span class="tag">${tag}</span>` : ''}
